@@ -5,6 +5,9 @@ import 'package:ciclo_menstrual/pages/Telacalen.dart';
 import 'package:ciclo_menstrual/pages/Telaconfig.dart';
 import 'package:ciclo_menstrual/pages/Telarelatorio.dart';
 import 'package:ciclo_menstrual/pages/lembretes_page.dart';
+
+
+
 //importar as outras telas aqui
 
 //criando uma classe para o arquivo, no caso o arquivo que vai mudar confome
@@ -26,9 +29,11 @@ class _HomeFixedState extends State<HomeFixed> {
     const HomePage(),
     const BibliotecaPage(),
     const Calendario(),
+    const LembretesPage(),
     const TelaRelatorio(),
     const TelaConfig(),
-    const LembretesPage(),
+
+
 
     //a tela que eu criei
     //as telas que serão criadas
@@ -52,9 +57,9 @@ class _HomeFixedState extends State<HomeFixed> {
           BottomNavigationBarItem(icon: Icon(Icons.water_drop), label: 'Diário'),
           BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Biblioteca'),
           BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), label: 'Calendário'),
+          BottomNavigationBarItem(icon: Icon(Icons.alarm), label: 'Lembretes'),
           BottomNavigationBarItem(icon: Icon(Icons.assessment_outlined), label: "Relatório"),
           BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Configurações'),
-          BottomNavigationBarItem(icon: Icon(Icons.alarm), label: 'Lembretes'),
         ],
       ),
 

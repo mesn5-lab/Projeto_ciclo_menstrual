@@ -1,3 +1,4 @@
+import 'package:ciclo_menstrual/pages/Map_biblioteca.dart';
 import 'package:ciclo_menstrual/pages/endoPage.dart';
 import 'package:ciclo_menstrual/pages/sopPage.dart';
 import 'package:ciclo_menstrual/pages/infeccoesPage.dart';
@@ -78,6 +79,38 @@ class _BibliotecaPage extends State<BibliotecaPage>{
                       'infeccoes.png',
                       const InfeccoesPage(),
                     ),
+
+                    SizedBox(height: 20),
+
+                    SizedBox(
+                      width: 450,
+                      height: 50,
+                      child: ElevatedButton( //botão mais dinâmico
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) {
+                                    return MapBiblioteca();
+                                  }
+                              )
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(//define as configurações visuais do botão, centralizando-as
+                          backgroundColor: Colors.purple,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                        ),
+                        child: Text(
+                          "Procurar Hospitais",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.libreBaskerville(
+                            fontSize: 25,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -136,9 +169,11 @@ class _BibliotecaPage extends State<BibliotecaPage>{
               ),
             ),
             const Icon(Icons.arrow_forward_ios, color: Color.fromRGBO(240, 138, 166, 1.0), size: 18, fontWeight: FontWeight.bold),
+
           ],
         ),
       ),
     );
+
   }
 }

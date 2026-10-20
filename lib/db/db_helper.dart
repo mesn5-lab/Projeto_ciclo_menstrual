@@ -6,17 +6,31 @@ class DBHelper{
   //se usar o await, é obrigatório usar o async e o Future<TipoDeRetorno>
   Future<Database> initDB() async {
     String path = await getDatabasesPath();
-    String dbName = 'ciclo_menstrual-0.db';
+    String dbName = 'ciclo_menstrual11-.db';
 
     //path é o caminho para o banco de dados. Criando
     String dbPath = join(path, dbName);
 
     //criando o banco de dados
-    Database db = await openDatabase(dbPath, version: 1, onCreate: onCreateDB);
+    Database db = await openDatabase(dbPath, version: 2, onCreate: onCreateDB);
     return db;
   }
 
   Future<void> onCreateDB(Database db, int version) async {
+
+      String sqlUsuarios = '''
+  CREATE TABLE USUARIOS (
+    nome TEXT NOT NULL,
+    email TEXT PRIMARY KEY,
+    senha TEXT NOT NULL
+ 
+  );
+''';
+
+    await db.execute(sqlUsuarios);
+
+
+
     String sqlSintomas = '''CREATE TABLE SINTOMAS (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nome TEXT NOT NULL,
