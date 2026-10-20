@@ -1,5 +1,6 @@
 import 'package:ciclo_menstrual/db/fake_db_lembretes.dart';
 import 'package:ciclo_menstrual/domain/lembretes.dart';
+import 'package:ciclo_menstrual/pages/mapa_farmacia.dart';
 import 'package:ciclo_menstrual/widget/container_lembretes.dart';
 import 'package:ciclo_menstrual/db/LembretesDao.dart';
 import 'package:flutter/material.dart';
@@ -108,6 +109,37 @@ class _LembretesPage extends State<LembretesPage>{
                 ),
                 child: Text(
                   "Adicionar lembrete",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.libreBaskerville(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            SizedBox(
+              width: 350,
+              height: 80,
+              child: ElevatedButton( //botão mais dinâmico
+                onPressed: () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) {
+                            return MapSample();
+                          }
+                      )
+                  );
+                },
+                style: ElevatedButton.styleFrom(//define as configurações visuais do botão, centralizando-as
+                  backgroundColor: Colors.purple,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                ),
+                child: Text(
+                  "Farmácias",
                   textAlign: TextAlign.center,
                   style: GoogleFonts.libreBaskerville(
                     fontSize: 30,
