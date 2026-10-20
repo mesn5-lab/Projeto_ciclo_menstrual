@@ -6,6 +6,10 @@
         android:label="ciclo_menstrual"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <meta-data android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyAeAGK_B3amQ88wbBS3qV_x2r-QvuAWmHE"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
