@@ -1,49 +1,16 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'm_distancia_hospital.dart';
 
-class MapBiblioteca extends StatefulWidget {
+class MapBiblioteca extends StatelessWidget {
   const MapBiblioteca({super.key});
 
   @override
-  State<MapBiblioteca> createState() => MapSampleState();
-}
-
-class MapSampleState extends State<MapBiblioteca> {
-  final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
-
-  static const CameraPosition _kGooglePlex = CameraPosition(
-    target: LatLng(-9.744283324544353, -36.63629216229113),
-    zoom: 14.4746,
-  );
-
-  static const CameraPosition _kLake = CameraPosition(
-    bearing: 192.8334901395799,
-    target: LatLng(37.43296265331129, -122.08832357078792),
-    tilt: 59.440717697143555,
-    zoom: 19.151926040649414,
-  );
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: GoogleMap(
-        mapType: MapType.hybrid,
-        initialCameraPosition: _kGooglePlex,
-        onMapCreated: (GoogleMapController controller) {
-          _controller.complete(controller);
-        },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _goToTheLake,
-        label: const Text('To the lake!'),
-        icon: const Icon(Icons.directions_boat),
-      ),
+    return const MapaDistanciaPage(
+      titulo: 'Hospitais',
+      nomeDestino: 'Hospital de Emergência do Agreste',
+      destinoFixo: LatLng(-9.744283324544353, -36.63629216229113),
     );
-  }
-
-  Future<void> _goToTheLake() async {
-    final GoogleMapController controller = await _controller.future;
-    await controller.animateCamera(CameraUpdate.newCameraPosition(_kLake));
   }
 }
