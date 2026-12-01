@@ -129,7 +129,7 @@ class _LembretesPage extends State<LembretesPage>{
                       context,
                       MaterialPageRoute(
                           builder: (context) {
-                            return MapSample();
+                            return MapFarmacia();
                           }
                       )
                   );

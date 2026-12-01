@@ -38,6 +38,9 @@ dependencies:
   sqflite:
   path:
   google_maps_flutter:
+  geocoding:
+  geolocator:
+  provider:
   dio:
   intl:
   shared_preferences:
