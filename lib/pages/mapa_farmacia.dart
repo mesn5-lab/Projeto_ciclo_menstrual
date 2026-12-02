@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class MapFarmacia extends StatefulWidget {
-  const MapFarmacia({super.key});
+  final LatLng location;
+  final Set<Marker> markers;
+  const MapFarmacia({super.key, required this.location, required this.markers});
 
   @override
   State<MapFarmacia> createState() => MapFarmaciaState();
@@ -12,8 +14,6 @@ class MapFarmacia extends StatefulWidget {
 
 class MapFarmaciaState extends State<MapFarmacia> {
   final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
-
-  Set<Marker> markers = {};
 
   static const CameraPosition _kGooglePlex = CameraPosition(
     target: LatLng(-9.755161545689413, -36.663380921596925), //arapiraca
@@ -30,6 +30,8 @@ class MapFarmaciaState extends State<MapFarmacia> {
 
   @override
   Widget build(BuildContext context) {
+
+    //colocar o provider
     return Scaffold(
       body: GoogleMap(
         mapType: MapType.hybrid,
@@ -39,14 +41,14 @@ class MapFarmaciaState extends State<MapFarmacia> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _goToTheLake,
-        label: const Text('To the lake!'),
+        onPressed: _goToPharmacy,
+        label: const Text('Encontrar farmácia!'),
         icon: const Icon(Icons.directions_boat),
       ),
     );
   }
 
-  Future<void> _goToTheLake() async {
+  Future<void> _goToPharmacy() async {
     final GoogleMapController controller = await _controller.future;
     await controller.animateCamera(CameraUpdate.newCameraPosition(_kLake));
   }

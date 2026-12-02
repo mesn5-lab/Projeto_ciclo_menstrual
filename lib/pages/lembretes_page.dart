@@ -5,6 +5,8 @@ import 'package:ciclo_menstrual/widget/container_lembretes.dart';
 import 'package:ciclo_menstrual/db/LembretesDao.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ciclo_menstrual/provider/lembrete_provider.dart';
+import 'package:provider/provider.dart';
 //
 class LembretesPage extends StatefulWidget {
   final Lembretes? lembretes; //final define que o valor é imutável, ? diz que a variável pode ficar vazia sem interferir no código
@@ -30,8 +32,20 @@ class _LembretesPage extends State<LembretesPage>{
     futureListaLembretes = LembretesDao().listarLembretes();
     await Future.delayed(Duration(seconds: 2)); //cria uma pausa forçada
     setState(() { //serve pra preencher a tela, quando há atualização
-
     });
+  }
+
+  Future<Position> _determinePosition() async{
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if(!serviceEnabled){
+      return Future.error('Location services are disabled.');
+    }
+
+    permission = await Geolocator.checkPermission();
+    //if(permission)
   }
 
   @override

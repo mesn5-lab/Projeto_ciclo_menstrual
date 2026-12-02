@@ -2,25 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:ciclo_menstrual/domain/lembretes.dart';
 
 class LembreteProvider extends ChangeNotifier{
-  List<Lembretes> lembretes = [];
+  List<Lembretes> importantes = [];
 
-
-}
-
-/*List<Lembrete> lembretes = [];
-
-  addLembrete(Lembrete lembrete) {
-    lembretes.add(lembrete);
+  addImportante(Lembretes lembrete){
+    importantes.add(lembrete);
     notifyListeners();
   }
 
-  isLembrete(Lembrete lembrete) {
-    for (var l in lembretes) {
-      if (l.id == lembrete.id) {
+  removeImportante(Lembretes lembrete){
+    importantes.removeWhere((l) => l.medicamento == lembrete.medicamento);
+    notifyListeners();
+  }
+
+  isImportante(Lembretes lembrete){
+    for(var l in importantes){
+      if(l.medicamento == lembrete.medicamento){
         return true;
       }
     }
-
     return false;
   }
-}*/
+}
