@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ciclo_menstrual/provider/lembrete_provider.dart';
 import 'package:provider/provider.dart';
-//
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 class LembretesPage extends StatefulWidget {
   final Lembretes? lembretes; //final define que o valor é imutável, ? diz que a variável pode ficar vazia sem interferir no código
   const LembretesPage({super.key, this.lembretes});
@@ -45,7 +47,20 @@ class _LembretesPage extends State<LembretesPage>{
     }
 
     permission = await Geolocator.checkPermission();
-    //if(permission)
+
+    if(permission == LocationPermission.denied){
+      permission = await Geolocator.requestPermission();
+
+      if(permission == LocationPermission.denied){
+        return Future.error('Location permissions are denied');
+      }
+    }
+
+    if(permission == LocationPermission.deniedForever){
+      return Future.error('Location permissions are permanently denied, we cannot request permissions.');
+    }
+
+    return await Geolocator.getCurrentPosition();
   }
 
   @override
@@ -138,13 +153,43 @@ class _LembretesPage extends State<LembretesPage>{
               width: 350,
               height: 80,
               child: ElevatedButton( //botão mais dinâmico
-                onPressed: () {
+                onPressed: () async {
+                  var myPosition = await _determinePosition();
+                  LatLng myLocation = LatLng(myPosition.latitude, myPosition.longitude);
+                  LatLng locationFarmacia = LatLng(-9.746715760032755, -36.63376093221348);
+
+                  double distance = Geolocator.distanceBetween(
+                    myLocation.latitude,
+                    myLocation.longitude,
+                    locationFarmacia.latitude,
+                    locationFarmacia.longitude,
+                  );
+
+                  double distanceInKm = distance / 1000;
+
+                  Set<Marker> markers = {
+                    Marker(
+                      markerId: MarkerId('1'),
+                      position: myLocation,
+                      infoWindow: InfoWindow(title: 'Você está aqui!'),
+                    ),
+                    Marker(
+                      markerId: MarkerId('2'),
+                      position: locationFarmacia,
+                      infoWindow: InfoWindow(
+                        title: 'Farmácia',
+                        snippet: 'Distância de ${distanceInKm.toStringAsFixed(2)} km',
+                      ),
+                    ),
+                  };
+
                   Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) {
-                            return MapFarmacia();
-                          }
+                          builder: (context) => MapFarmacia(
+                            location: myLocation,
+                            markers: markers,
+                          )
                       )
                   );
                 },
@@ -164,7 +209,6 @@ class _LembretesPage extends State<LembretesPage>{
               ),
             ),
             const SizedBox(height: 10),
-
           ],
         ),
     );
@@ -177,7 +221,19 @@ class _LembretesPage extends State<LembretesPage>{
       itemCount: listaLembretes.length,
       // Children
       itemBuilder: (context, i) {
-        return ContainerLembretes(lembretes: listaLembretes[i], aoDeletar: () {}, aoEditar: () {},);
+        return InkWell(
+          onTap: () {
+            final provider = context.read<LembreteProvider>();
+
+            if(provider.isImportante(listaLembretes[i])){
+              provider.removeImportante(listaLembretes[i]);
+            } else {
+              provider.addImportante(listaLembretes[i]);
+            }
+          },
+            
+          child: ContainerLembretes(lembretes: listaLembretes[i], aoEditar: () {}, aoDeletar: () {},),
+        );
       },
     );
   }
