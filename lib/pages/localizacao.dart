@@ -48,7 +48,7 @@ class _TelaLocalizacaoState extends State<TelaLocalizacao> {
 
          LatLng novaLocalizacao = LatLng(
             posicao.latitude,
-            posicao.longitud,
+            posicao.longitude,
          );
 
          setState(() {
