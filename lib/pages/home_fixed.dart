@@ -11,6 +11,7 @@ import 'package:ciclo_menstrual/pages/localizacao.dart.dart';
 
 
 
+
 //importar as outras telas aqui
 
 //criando uma classe para o arquivo, no caso o arquivo que vai mudar confome

@@ -8,6 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ciclo_menstrual/provider/lembrete_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:ciclo_menstrual/pages/lembretes_importantes.dart';
+
+import 'home_fixed.dart';
 //
 class LembretesPage extends StatefulWidget {
   final Lembretes? lembretes; //final define que o valor é imutável, ? diz que a variável pode ficar vazia sem interferir no código
@@ -93,25 +97,6 @@ class _LembretesPage extends State<LembretesPage>{
             ),
             const SizedBox(height: 15),
 
-            //lista que cria e destrói os cards de forma fácil e prática
-            /*ListView.builder(
-              shrinkWrap: true, //calcula o tamanho exato da lista, baseado na soma dos cards
-              physics: const NeverScrollableScrollPhysics(), //desativa o poder de rolagem da lista, porque como a tela já tem reolagem se a lista também tivesse acabaria travando
-              itemCount: listaLembretes.length, //define quantos itens há na lista
-              itemBuilder: (context, index) { //define o molde de cada item
-                return ContainerLembretes(
-                  lembretes: listaLembretes[index],
-                  aoEditar: () {},
-                  aoDeletar: () {
-                    //remove e atualiza a tela sem o lembrete
-                    setState(() {
-                      listaLembretes.removeAt(index);
-                    });
-                  },
-                );
-              },
-            ),*/
-
             FutureBuilder(
               future: futureListaLembretes,
               builder: (context, snapshot){
@@ -151,12 +136,45 @@ class _LembretesPage extends State<LembretesPage>{
               width: 350,
               height: 80,
               child: ElevatedButton( //botão mais dinâmico
-                onPressed: () {
+                onPressed: () async {
+                  var myPosition = await _determinePosition();
+                  LatLng myLocation = LatLng(myPosition.latitude, myPosition.longitude);
+                  LatLng locationFarmacia = LatLng(-9.751485276907383, -36.65879970224245);
+
+                  // Medir distância (resultado em METROS)
+                  double distance = Geolocator.distanceBetween(
+                    myLocation.latitude,
+                    myLocation.longitude,
+                    locationFarmacia.latitude,
+                    locationFarmacia.longitude,
+                  );
+                  // Converter p/ km
+                  double distanceInKm = distance / 1000;
+
+                  Set<Marker> markers = {
+                    Marker(
+                      markerId: MarkerId('1'),
+                      position: myLocation,
+                      infoWindow: InfoWindow(title: 'Você está aqui!'),
+                    ),
+                    Marker(
+                      markerId: MarkerId('2'),
+                      position: locationFarmacia,
+                      infoWindow: InfoWindow(
+                        title: 'Farmácia',
+                        snippet: 'Distância de ${distanceInKm.toStringAsFixed(2)} km',
+                      ),
+                    ),
+                  };
+
                   Navigator.push(
                       context,
                       MaterialPageRoute(
                           builder: (context) {
-                            return MapFarmacia();
+                            return MapFarmacia(
+                              location: myLocation,
+                              markers: markers,
+                            );
                           }
                       )
                   );
@@ -178,6 +196,37 @@ class _LembretesPage extends State<LembretesPage>{
             ),
             const SizedBox(height: 10),
 
+            SizedBox(
+              width: 350,
+              height: 80,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return HomeFixed(child: LembretesImportantesPage());
+
+                      },
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.purple,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                ),
+                child: Text(
+                  "Importantes",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.libreBaskerville(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
           ],
         ),
     );
