@@ -1,5 +1,5 @@
 import 'package:provider/provider.dart';
-import 'package:ciclo_menstrual/db/usuario_provider.dart';
+import 'package:ciclo_menstrual/provider/usuario_provider.dart';
 import 'package:flutter/material.dart';
 import '../db/user_dao.dart';
 import 'localizacao.dart';

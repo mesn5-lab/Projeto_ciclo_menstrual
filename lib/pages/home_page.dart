@@ -7,7 +7,7 @@ import 'package:ciclo_menstrual/pages/sintomas_page.dart';
 import 'package:ciclo_menstrual/pages/home_fixed.dart';
 import 'package:ciclo_menstrual/pages/localizacao.dart';
 import 'package:provider/provider.dart';
-import 'package:ciclo_menstrual/db/usuario_provider.dart';
+import 'package:ciclo_menstrual/provider/usuario_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
