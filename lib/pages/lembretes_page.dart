@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ciclo_menstrual/provider/lembrete_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:geolocator/geolocator.dart';
 //
 class LembretesPage extends StatefulWidget {
   final Lembretes? lembretes; //final define que o valor é imutável, ? diz que a variável pode ficar vazia sem interferir no código
@@ -35,19 +36,31 @@ class _LembretesPage extends State<LembretesPage>{
     });
   }
 
-  Future<Position> _determinePosition() async{
+  Future<Position> _determinePosition() async {
     bool serviceEnabled;
     LocationPermission permission;
 
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if(!serviceEnabled){
-      return Future.error('Location services are disabled.');
+    if (!serviceEnabled) {
+      return Future.error('Os serviços de localização estão desativados.');
     }
 
     permission = await Geolocator.checkPermission();
-    //if(permission)
-  }
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        return Future.error('A permissão de localização foi negada.');
+      }
+    }
 
+    if (permission == LocationPermission.deniedForever) {
+      return Future.error(
+        'A permissão de localização foi negada permanentemente.',
+      );
+    }
+
+    return await Geolocator.getCurrentPosition();
+  }
   @override
   Widget build(BuildContext context){
    // final listaLembretes = FakeDatabase_Lembretes.listaLembretes;

@@ -3,7 +3,7 @@ import 'package:ciclo_menstrual/domain/ciclo.dart';
 
 class CicloApi {
   final dio = Dio();
-  String baseUrl = 'https://my-json-server.typicode.com/alaryce/fake_api_aj';
+  String baseUrl = 'https://fake-db-pi.vercel.app/dbfake/@OdmMlGzHHJ21/alaryce/fake_api_aj';
 
   Future<List<Ciclo>> listar() async {
     final response = await dio.get('$baseUrl/ciclo');
