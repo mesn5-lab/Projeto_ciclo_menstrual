@@ -1,37 +1,16 @@
-import 'dart:async';
-
+import 'package:ciclo_menstrual/provider/hospital_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
 
-enum _TipoErro { servicoDesativado, permissaoNegada, permissaoNegadaPermanente, outro }
-
-class _ErroLocalizacao implements Exception {
-  final String mensagem;
-  final _TipoErro tipo;
-
-  const _ErroLocalizacao(this.mensagem, this.tipo);
-}
-
-/// Tela que:
-///  1. verifica se o serviço de localização está ativo e pede permissão (geolocator);
-///  2. obtém a posição atual do usuário (geolocator);
-///  3. descobre o destino por endereço (geocoding) ou usa uma coordenada fixa de reserva;
-///  4. calcula a distância entre os dois pontos (Geolocator.distanceBetween);
-///  5. mostra o mapa (google_maps_flutter) com dois marcadores e InfoWindow com a distância.
+/// Mostra o mapa com a localização do usuário, o hospital e a distância.
+/// O estado e a lógica ficam no [HospitalProvider].
 class MapaDistanciaPage extends StatefulWidget {
-  /// Título da AppBar.
   final String titulo;
-
-  /// Nome mostrado no marcador do destino.
   final String nomeDestino;
-
-  /// Endereço do destino. Se der erro no geocoding, usa [destinoFixo].
   final String? enderecoDestino;
-
-  /// Coordenada fixa do destino (usada se não houver endereço ou se o geocoding falhar).
   final LatLng destinoFixo;
 
   const MapaDistanciaPage({
@@ -49,21 +28,13 @@ class MapaDistanciaPage extends StatefulWidget {
 class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
   GoogleMapController? _mapController;
 
-  bool _carregando = true;
-  _ErroLocalizacao? _erro;
-
-  LatLng? _minhaLocalizacao;
-  LatLng? _destino;
-  double? _distanciaKm;
-  Set<Marker> _markers = {};
-
-  static const MarkerId _idUsuario = MarkerId('usuario');
-  static const MarkerId _idDestino = MarkerId('destino');
-
   @override
   void initState() {
     super.initState();
-    _carregar();
+    // Só depois do primeiro frame, para não chamar notifyListeners durante o build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _carregar();
+    });
   }
 
   @override
@@ -72,138 +43,22 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------------------
-  // Lógica
-  // ---------------------------------------------------------------------------
-
-  Future<void> _carregar() async {
-    setState(() {
-      _carregando = true;
-      _erro = null;
-    });
-
-    try {
-      // Minha localização
-      final posicao = await _determinePosition();
-      final minha = LatLng(posicao.latitude, posicao.longitude);
-
-      // Destino (endereço via geocoding, ou ponto fixo)
-      final destino = await _obterDestino();
-
-      // Medir distância (em metros) e converter para km
-      final metros = Geolocator.distanceBetween(
-        minha.latitude,
-        minha.longitude,
-        destino.latitude,
-        destino.longitude,
-      );
-      final km = metros / 1000;
-      final textoDistancia = 'Distância de ${_formatarKm(km)} km';
-
-      // Criar os Markers
-      final markers = <Marker>{
-        Marker(
-          markerId: _idUsuario,
-          position: minha,
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-          infoWindow: InfoWindow(title: 'Você está aqui!', snippet: textoDistancia),
-        ),
-        Marker(
-          markerId: _idDestino,
-          position: destino,
-          infoWindow: InfoWindow(title: widget.nomeDestino, snippet: textoDistancia),
-        ),
-      };
-
-      if (!mounted) return;
-      setState(() {
-        _minhaLocalizacao = minha;
-        _destino = destino;
-        _distanciaKm = km;
-        _markers = markers;
-        _carregando = false;
-      });
-    } on _ErroLocalizacao catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _erro = e;
-        _carregando = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _erro = const _ErroLocalizacao(
-          'Não foi possível obter sua localização. Tente novamente.',
-          _TipoErro.outro,
-        );
-        _carregando = false;
-      });
-    }
-  }
-
-  /// Verifica serviço de localização e permissões antes de pedir a posição.
-  Future<Position> _determinePosition() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      throw const _ErroLocalizacao(
-        'O serviço de localização está desativado. Ative o GPS para continuar.',
-        _TipoErro.servicoDesativado,
-      );
-    }
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw const _ErroLocalizacao(
-          'A permissão de localização foi negada.',
-          _TipoErro.permissaoNegada,
-        );
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      throw const _ErroLocalizacao(
-        'A permissão de localização foi negada permanentemente. '
-            'Libere-a nas configurações do aplicativo.',
-        _TipoErro.permissaoNegadaPermanente,
-      );
-    }
-
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 20),
-      ),
+  Future<void> _carregar() {
+    return context.read<HospitalProvider>().carregar(
+      nomeDestino: widget.nomeDestino,
+      destinoFixo: widget.destinoFixo,
+      enderecoDestino: widget.enderecoDestino,
     );
   }
 
-  /// Tenta achar o destino pelo endereço (geocoding); se falhar, usa o ponto fixo.
-  Future<LatLng> _obterDestino() async {
-    final endereco = widget.enderecoDestino;
-    if (endereco != null && endereco.trim().isNotEmpty) {
-      try {
-        final locations = await locationFromAddress(endereco);
-        if (locations.isNotEmpty) {
-          return LatLng(locations.first.latitude, locations.first.longitude);
-        }
-      } catch (_) {
-        // Sem resultado / sem internet: cai no ponto fixo abaixo.
-      }
-    }
-    return widget.destinoFixo;
-  }
-
-  String _formatarKm(double km) => km.toStringAsFixed(2).replaceAll('.', ',');
-
-  /// Enquadra os dois pontos na tela e abre o balão do destino.
+  /// Enquadra os dois pontos na tela e abre o balão do hospital.
   Future<void> _ajustarCamera() async {
     final controller = _mapController;
-    final minha = _minhaLocalizacao;
-    final destino = _destino;
+    final provider = context.read<HospitalProvider>();
+    final minha = provider.minhaLocalizacao;
+    final destino = provider.destino;
     if (controller == null || minha == null || destino == null) return;
 
-    // Pequena espera para o mapa terminar de ser dimensionado.
     await Future.delayed(const Duration(milliseconds: 300));
     if (!mounted) return;
 
@@ -211,46 +66,65 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
       final bounds = LatLngBounds(
         southwest: LatLng(
           minha.latitude < destino.latitude ? minha.latitude : destino.latitude,
-          minha.longitude < destino.longitude ? minha.longitude : destino.longitude,
+          minha.longitude < destino.longitude
+              ? minha.longitude
+              : destino.longitude,
         ),
         northeast: LatLng(
           minha.latitude > destino.latitude ? minha.latitude : destino.latitude,
-          minha.longitude > destino.longitude ? minha.longitude : destino.longitude,
+          minha.longitude > destino.longitude
+              ? minha.longitude
+              : destino.longitude,
         ),
       );
       await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 100));
-      await controller.showMarkerInfoWindow(_idDestino);
+      await controller.showMarkerInfoWindow(HospitalProvider.idDestino);
     } catch (_) {
-      // Se não der para enquadrar, o mapa continua utilizável na posição inicial.
+      // Se não der para enquadrar, o mapa continua utilizável.
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // UI
-  // ---------------------------------------------------------------------------
-
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<HospitalProvider>();
+
+    final aindaSemDados = provider.destino == null || provider.minhaLocalizacao == null;
+
+    Widget corpo;
+    if (provider.carregando) {
+      corpo = const Center(
+        child: CircularProgressIndicator(color: Colors.purple),
+      );
+    } else if (provider.erro != null) {
+      corpo = _buildErro(provider.erro!);
+    } else if (aindaSemDados) {
+      // Primeiro frame, antes de o carregamento começar.
+      corpo = const Center(
+        child: CircularProgressIndicator(color: Colors.purple),
+      );
+    } else {
+      corpo = _buildMapa(provider);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.titulo,
-          style: GoogleFonts.libreBaskerville(fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.libreBaskerville(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
         backgroundColor: Colors.purple,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: _carregando
-          ? const Center(child: CircularProgressIndicator(color: Colors.purple))
-          : _erro != null
-          ? _buildErro(_erro!)
-          : _buildMapa(),
+      body: corpo,
     );
   }
 
-  Widget _buildMapa() {
-    final minha = _minhaLocalizacao!;
-    final destino = _destino!;
+  Widget _buildMapa(HospitalProvider provider) {
+    final minha = provider.minhaLocalizacao!;
+    final destino = provider.destino!;
 
     return Stack(
       children: [
@@ -263,7 +137,7 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
             ),
             zoom: 14,
           ),
-          markers: _markers,
+          markers: provider.markers,
           myLocationEnabled: true,
           myLocationButtonEnabled: true,
           onMapCreated: (controller) {
@@ -277,12 +151,15 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
           bottom: 24,
           child: Card(
             elevation: 4,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(Icons.place, color: Colors.purple, size: 32),
+                  const Icon(Icons.local_hospital,
+                      color: Colors.purple, size: 32),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -298,7 +175,7 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${_formatarKm(_distanciaKm!)} km de você',
+                          '${provider.formatarKm(provider.distanciaKm!)} km de você',
                           style: GoogleFonts.libreBaskerville(fontSize: 14),
                         ),
                       ],
@@ -313,7 +190,7 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
     );
   }
 
-  Widget _buildErro(_ErroLocalizacao erro) {
+  Widget _buildErro(ErroLocalizacao erro) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -328,10 +205,14 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
               style: GoogleFonts.libreBaskerville(fontSize: 16),
             ),
             const SizedBox(height: 24),
-            if (erro.tipo == _TipoErro.servicoDesativado)
-              _botao('Abrir configurações de localização', Geolocator.openLocationSettings),
-            if (erro.tipo == _TipoErro.permissaoNegadaPermanente)
-              _botao('Abrir configurações do app', Geolocator.openAppSettings),
+            if (erro.tipo == TipoErro.servicoDesativado)
+              _botao('Abrir configurações de localização', () async {
+                await Geolocator.openLocationSettings();
+              }),
+            if (erro.tipo == TipoErro.permissaoNegadaPermanente)
+              _botao('Abrir configurações do app', () async {
+                await Geolocator.openAppSettings();
+              }),
             const SizedBox(height: 8),
             _botao('Tentar novamente', _carregar),
           ],
@@ -349,9 +230,15 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
           backgroundColor: Colors.purple,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
         ),
-        child: Text(texto, style: GoogleFonts.libreBaskerville(fontWeight: FontWeight.bold)),
+        child: Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.libreBaskerville(fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }

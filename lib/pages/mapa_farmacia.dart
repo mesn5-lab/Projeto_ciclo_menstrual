@@ -1,12 +1,9 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class MapFarmacia extends StatefulWidget {
-  final LatLng location;
-  final Set<Marker> markers;
-  const MapFarmacia({super.key, required this.location, required this.markers});
+  const MapFarmacia({super.key});
 
   @override
   State<MapFarmacia> createState() => MapFarmaciaState();
