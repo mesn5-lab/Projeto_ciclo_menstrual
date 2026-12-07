@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 
 class MedicamentoApi {
   final dio = Dio();
-  final String baseUrl = 'https://my-json-server.typicode.com/mesn5-lab/Fake_api';
+  final String baseUrl = 'https://fake-db-pi.vercel.app/dbfake/@PXylCFA3HkE0/mesn5-lab/fake_api';
 
   Future<List<Medicamento>> listarMedicamento() async {
     final response = await dio.get('$baseUrl/medicamentos');
