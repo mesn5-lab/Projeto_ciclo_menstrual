@@ -3,12 +3,41 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+class Hospital {
+  final String nome;
+  final String endereco;
+  final LatLng? destinoFixo;
+
+  const Hospital({
+    required this.nome,
+    required this.endereco,
+    this.destinoFixo,
+  });
+
+  static const List<Hospital> todos = [
+    Hospital(
+      nome: 'Hospital de Emergência do Agreste',
+      endereco: 'Hospital de Emergência do Agreste, Rodovia AL-220, Arapiraca, AL',
+      destinoFixo: LatLng(-9.744283324544353, -36.63629216229113),
+    ),
+    Hospital(
+      nome: 'Hospital Regional de Arapiraca',
+      endereco: 'Hospital Regional de Arapiraca, Arapiraca, AL',
+    ),
+    Hospital(
+      nome: 'Hospital Afra Barbosa',
+      endereco: 'Hospital Afra Barbosa, Arapiraca, AL',
+    ),
+  ];
+}
+
 enum TipoErro {
   servicoDesativado,
   permissaoNegada,
   permissaoNegadaPermanente,
   outro,
 }
+
 
 class ErroLocalizacao implements Exception {
   final String mensagem;
@@ -17,26 +46,35 @@ class ErroLocalizacao implements Exception {
   const ErroLocalizacao(this.mensagem, this.tipo);
 }
 
-/// Guarda o estado da tela de distância até o hospital.
-/// A tela só observa (context.watch) e chama [carregar].
+class HospitalComDistancia {
+  final Hospital hospital;
+  final LatLng posicao;
+  final double distanciaKm;
+
+  const HospitalComDistancia({
+    required this.hospital,
+    required this.posicao,
+    required this.distanciaKm,
+  });
+}
+
 class HospitalProvider extends ChangeNotifier {
   static const MarkerId idUsuario = MarkerId('usuario');
-  static const MarkerId idDestino = MarkerId('destino');
 
   bool carregando = false;
   ErroLocalizacao? erro;
   LatLng? minhaLocalizacao;
-  LatLng? destino;
-  double? distanciaKm;
+
+  List<HospitalComDistancia> hospitais = [];
+  HospitalComDistancia? selecionado;
+  final Set<String> _favoritos = {};
   Set<Marker> markers = {};
 
   String formatarKm(double km) => km.toStringAsFixed(2).replaceAll('.', ',');
 
-  Future<void> carregar({
-    required String nomeDestino,
-    required LatLng destinoFixo,
-    String? enderecoDestino,
-  }) async {
+  bool ehFavorito(String nome) => _favoritos.contains(nome);
+
+  Future<void> carregarTodos({List<Hospital> lista = Hospital.todos}) async {
     if (carregando) return;
 
     carregando = true;
@@ -47,38 +85,42 @@ class HospitalProvider extends ChangeNotifier {
       final posicao = await _determinePosition();
       final minha = LatLng(posicao.latitude, posicao.longitude);
 
-      final dest = await _obterDestino(enderecoDestino, destinoFixo);
+      final resolvidos = <HospitalComDistancia>[];
 
-      final metros = Geolocator.distanceBetween(
-        minha.latitude,
-        minha.longitude,
-        dest.latitude,
-        dest.longitude,
-      );
-      final km = metros / 1000;
-      final textoDistancia = 'Distância de ${formatarKm(km)} km';
+      for (final h in lista) {
+        final coord = await _obterCoordenada(h);
+        if (coord == null) continue;
+
+        final metros = Geolocator.distanceBetween(
+          minha.latitude,
+          minha.longitude,
+          coord.latitude,
+          coord.longitude,
+        );
+
+        resolvidos.add(
+          HospitalComDistancia(
+            hospital: h,
+            posicao: coord,
+            distanciaKm: metros / 1000,
+          ),
+        );
+      }
+
+      if (resolvidos.isEmpty) {
+        throw const ErroLocalizacao(
+          'Não foi possível localizar os hospitais próximos.',
+          TipoErro.outro,
+        );
+      }
+
+      // Ordena do mais próximo para o mais distante
+      resolvidos.sort((a, b) => a.distanciaKm.compareTo(b.distanciaKm));
 
       minhaLocalizacao = minha;
-      destino = dest;
-      distanciaKm = km;
-      markers = {
-        Marker(
-          markerId: idUsuario,
-          position: minha,
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueAzure,
-          ),
-          infoWindow: InfoWindow(
-            title: 'Você está aqui!',
-            snippet: textoDistancia,
-          ),
-        ),
-        Marker(
-          markerId: idDestino,
-          position: dest,
-          infoWindow: InfoWindow(title: nomeDestino, snippet: textoDistancia),
-        ),
-      };
+      hospitais = resolvidos;
+      selecionado = resolvidos.first; // Já começa no mais próximo
+      _atualizarMarkers();
     } on ErroLocalizacao catch (e) {
       erro = e;
     } catch (_) {
@@ -90,6 +132,57 @@ class HospitalProvider extends ChangeNotifier {
       carregando = false;
       notifyListeners();
     }
+  }
+
+  void selecionarHospital(HospitalComDistancia item) {
+    selecionado = item;
+    _atualizarMarkers();
+    notifyListeners();
+  }
+
+  void alternarFavorito(String nomeHospital) {
+    if (_favoritos.contains(nomeHospital)) {
+      _favoritos.remove(nomeHospital);
+    } else {
+      _favoritos.add(nomeHospital);
+    }
+    notifyListeners();
+  }
+
+  void _atualizarMarkers() {
+    final minha = minhaLocalizacao;
+    if (minha == null) return;
+
+    final novosMarkers = <Marker>{
+      Marker(
+        markerId: idUsuario,
+        position: minha,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+        infoWindow: const InfoWindow(title: 'Você está aqui!'),
+      ),
+    };
+
+    for (final item in hospitais) {
+      final isSelecionado = selecionado?.hospital.nome == item.hospital.nome;
+      novosMarkers.add(
+        Marker(
+          markerId: MarkerId(item.hospital.nome),
+          position: item.posicao,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            isSelecionado
+                ? BitmapDescriptor.hueViolet
+                : BitmapDescriptor.hueRed,
+          ),
+          infoWindow: InfoWindow(
+            title: item.hospital.nome,
+            snippet: '${formatarKm(item.distanciaKm)} km de você',
+          ),
+          onTap: () => selecionarHospital(item),
+        ),
+      );
+    }
+
+    markers = novosMarkers;
   }
 
   Future<Position> _determinePosition() async {
@@ -128,18 +221,19 @@ class HospitalProvider extends ChangeNotifier {
     );
   }
 
-  /// Tenta achar o destino pelo endereço; se falhar, usa a coordenada fixa.
-  Future<LatLng> _obterDestino(String? endereco, LatLng destinoFixo) async {
-    if (endereco != null && endereco.trim().isNotEmpty) {
+  Future<LatLng?> _obterCoordenada(Hospital h) async {
+    if (h.destinoFixo != null) return h.destinoFixo;
+
+    if (h.endereco.trim().isNotEmpty) {
       try {
-        final locais = await locationFromAddress(endereco);
+        final locais = await locationFromAddress(h.endereco);
         if (locais.isNotEmpty) {
           return LatLng(locais.first.latitude, locais.first.longitude);
         }
       } catch (_) {
-        // Sem resultado ou sem internet: usa o ponto fixo.
+        // Ignora se falhar o geocoding deste item
       }
     }
-    return destinoFixo;
+    return null;
   }
 }

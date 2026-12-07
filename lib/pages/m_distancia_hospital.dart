@@ -5,20 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
-/// Mostra o mapa com a localização do usuário, o hospital e a distância.
-/// O estado e a lógica ficam no [HospitalProvider].
 class MapaDistanciaPage extends StatefulWidget {
   final String titulo;
-  final String nomeDestino;
-  final String? enderecoDestino;
-  final LatLng destinoFixo;
 
   const MapaDistanciaPage({
     super.key,
     required this.titulo,
-    required this.nomeDestino,
-    required this.destinoFixo,
-    this.enderecoDestino,
   });
 
   @override
@@ -31,7 +23,6 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
   @override
   void initState() {
     super.initState();
-    // Só depois do primeiro frame, para não chamar notifyListeners durante o build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _carregar();
     });
@@ -44,66 +35,38 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
   }
 
   Future<void> _carregar() {
-    return context.read<HospitalProvider>().carregar(
-      nomeDestino: widget.nomeDestino,
-      destinoFixo: widget.destinoFixo,
-      enderecoDestino: widget.enderecoDestino,
-    );
+    return context.read<HospitalProvider>().carregarTodos();
   }
 
-  /// Enquadra os dois pontos na tela e abre o balão do hospital.
-  Future<void> _ajustarCamera() async {
+  /// Move a câmera direto para o hospital selecionado com zoom aproximado.
+  Future<void> _ajustarCamera(HospitalComDistancia alvo) async {
     final controller = _mapController;
-    final provider = context.read<HospitalProvider>();
-    final minha = provider.minhaLocalizacao;
-    final destino = provider.destino;
-    if (controller == null || minha == null || destino == null) return;
+    if (controller == null) return;
 
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
 
-    try {
-      final bounds = LatLngBounds(
-        southwest: LatLng(
-          minha.latitude < destino.latitude ? minha.latitude : destino.latitude,
-          minha.longitude < destino.longitude
-              ? minha.longitude
-              : destino.longitude,
-        ),
-        northeast: LatLng(
-          minha.latitude > destino.latitude ? minha.latitude : destino.latitude,
-          minha.longitude > destino.longitude
-              ? minha.longitude
-              : destino.longitude,
-        ),
-      );
-      await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 100));
-      await controller.showMarkerInfoWindow(HospitalProvider.idDestino);
-    } catch (_) {
-      // Se não der para enquadrar, o mapa continua utilizável.
-    }
+    await controller.animateCamera(
+      CameraUpdate.newLatLngZoom(alvo.posicao, 16),
+    );
+    await controller.showMarkerInfoWindow(MarkerId(alvo.hospital.nome));
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HospitalProvider>();
-
-    final aindaSemDados = provider.destino == null || provider.minhaLocalizacao == null;
+    final aindaSemDados =
+        provider.selecionado == null || provider.minhaLocalizacao == null;
 
     Widget corpo;
-    if (provider.carregando) {
+    if (provider.carregando || (provider.erro == null && aindaSemDados)) {
       corpo = const Center(
         child: CircularProgressIndicator(color: Colors.purple),
       );
     } else if (provider.erro != null) {
       corpo = _buildErro(provider.erro!);
-    } else if (aindaSemDados) {
-      // Primeiro frame, antes de o carregamento começar.
-      corpo = const Center(
-        child: CircularProgressIndicator(color: Colors.purple),
-      );
     } else {
-      corpo = _buildMapa(provider);
+      corpo = _buildConteudo(provider);
     }
 
     return Scaffold(
@@ -122,69 +85,126 @@ class _MapaDistanciaPageState extends State<MapaDistanciaPage> {
     );
   }
 
-  Widget _buildMapa(HospitalProvider provider) {
-    final minha = provider.minhaLocalizacao!;
-    final destino = provider.destino!;
+  Widget _buildConteudo(HospitalProvider provider) {
+    final selecionado = provider.selecionado!;
 
     return Stack(
       children: [
+        // Mapa em tela cheia com visão realista (satélite + nomes de ruas)
         GoogleMap(
-          mapType: MapType.normal,
+          mapType: MapType.hybrid, // Use MapType.normal se preferir o mapa padrão de ruas
           initialCameraPosition: CameraPosition(
-            target: LatLng(
-              (minha.latitude + destino.latitude) / 2,
-              (minha.longitude + destino.longitude) / 2,
-            ),
-            zoom: 14,
+            target: selecionado.posicao,
+            zoom: 16,
           ),
           markers: provider.markers,
           myLocationEnabled: true,
           myLocationButtonEnabled: true,
+          padding: const EdgeInsets.only(bottom: 220),
           onMapCreated: (controller) {
             _mapController = controller;
-            _ajustarCamera();
+            _ajustarCamera(selecionado);
           },
         ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 24,
-          child: Card(
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
+
+        // Gaveta deslizável com a lista de hospitais
+        DraggableScrollableSheet(
+          initialChildSize: 0.32,
+          minChildSize: 0.18,
+          maxChildSize: 0.65,
+          builder: (context, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 10,
+                    offset: Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Column(
                 children: [
-                  const Icon(Icons.local_hospital,
-                      color: Colors.purple, size: 32),
-                  const SizedBox(width: 12),
+                  // Barrinha visual de arrastar
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 10),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade400,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Hospitais próximos',
+                        style: GoogleFonts.libreBaskerville(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.purple,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1),
                   Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.nomeDestino,
-                          style: GoogleFonts.libreBaskerville(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                    child: ListView.separated(
+                      controller: scrollController,
+                      itemCount: provider.hospitais.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final item = provider.hospitais[index];
+                        final isSelecionado =
+                            selecionado.hospital.nome == item.hospital.nome;
+                        final isFav = provider.ehFavorito(item.hospital.nome);
+
+                        return ListTile(
+                          selected: isSelecionado,
+                          selectedTileColor: Colors.purple.shade50,
+                          leading: Icon(
+                            Icons.local_hospital,
+                            color: isSelecionado ? Colors.purple : Colors.grey,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${provider.formatarKm(provider.distanciaKm!)} km de você',
-                          style: GoogleFonts.libreBaskerville(fontSize: 14),
-                        ),
-                      ],
+                          title: Text(
+                            item.hospital.nome,
+                            style: GoogleFonts.libreBaskerville(
+                              fontWeight: isSelecionado
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${provider.formatarKm(item.distanciaKm)} km de você'
+                                '${index == 0 ? ' • Mais próximo' : ''}',
+                            style: GoogleFonts.libreBaskerville(fontSize: 12),
+                          ),
+                          trailing: IconButton(
+                            icon: Icon(
+                              isFav ? Icons.favorite : Icons.favorite_border,
+                              color: isFav ? Colors.purple : Colors.grey,
+                            ),
+                            onPressed: () {
+                              provider.alternarFavorito(item.hospital.nome);
+                            },
+                          ),
+                          onTap: () {
+                            provider.selecionarHospital(item);
+                            _ajustarCamera(item);
+                          },
+                        );
+                      },
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
+            );
+          },
         ),
       ],
     );
