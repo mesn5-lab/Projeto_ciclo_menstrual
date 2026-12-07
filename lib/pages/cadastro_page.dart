@@ -1,5 +1,8 @@
+import 'package:provider/provider.dart';
+import 'package:ciclo_menstrual/db/usuario_provider.dart';
 import 'package:flutter/material.dart';
 import '../db/user_dao.dart';
+import 'localizacao.dart';
 
 class CadastroPage extends StatefulWidget {
   const CadastroPage({super.key});
@@ -7,7 +10,6 @@ class CadastroPage extends StatefulWidget {
   @override
   State<CadastroPage> createState() => _CadastroPageState();
 }
-
 
 class _CadastroPageState extends State<CadastroPage> {
   final nomeController = TextEditingController();
@@ -34,6 +36,19 @@ class _CadastroPageState extends State<CadastroPage> {
         email,
         senha,
       );
+
+      await UserDao().cadastrarUsuario(
+        nome,
+        email,
+        senha,
+      );
+
+      context.read<UsuarioProvider>().cadastrarUsuario(
+        nome,
+        email,
+      );
+
+      if (!mounted) return;
 
       if (!mounted) return;
 
@@ -164,6 +179,36 @@ class _CadastroPageState extends State<CadastroPage> {
                       ),
 
                       const SizedBox(height: 24),
+
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                              const TelaLocalizacao(),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7B3FB5),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Selecionar localização',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
 
                       ElevatedButton(
                         onPressed: cadastrar,

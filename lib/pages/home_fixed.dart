@@ -5,6 +5,9 @@ import 'package:ciclo_menstrual/pages/Telacalen.dart';
 import 'package:ciclo_menstrual/pages/Telaconfig.dart';
 import 'package:ciclo_menstrual/pages/Telarelatorio.dart';
 import 'package:ciclo_menstrual/pages/lembretes_page.dart';
+import 'package:ciclo_menstrual/pages/localizacao.dart.dart';
+
+
 
 
 
