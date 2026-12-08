@@ -5,8 +5,6 @@ import 'package:ciclo_menstrual/widget/container_lembretes.dart';
 import 'package:ciclo_menstrual/db/LembretesDao.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ciclo_menstrual/provider/lembrete_provider.dart';
-import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:ciclo_menstrual/pages/lembretes_importantes.dart';

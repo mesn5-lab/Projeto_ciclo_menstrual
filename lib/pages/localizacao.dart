@@ -15,7 +15,7 @@ class _TelaLocalizacaoState extends State<TelaLocalizacao> {
 
    GoogleMapController? _mapController;
 
-   LatLng _location = const LatLng(-9.75, -36.66);
+   LatLng _location = const LatLng(-9.745403224347099, -36.63123632390604);
 
    Set<Marker> _markers = {};
 

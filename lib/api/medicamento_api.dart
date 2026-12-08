@@ -3,27 +3,32 @@ import 'package:dio/dio.dart';
 
 class MedicamentoApi {
   final dio = Dio();
-  final String baseUrl = 'https://fake-db-pi.vercel.app/dbfake/@PXylCFA3HkE0/mesn5-lab/fake_api';
+  // Removido o "/medicamentos" do final para não duplicar
+  final String baseUrl = 'https://fake-db-pi.vercel.app/dbfake/mesn5-lab/Fake_api';
 
   Future<List<Medicamento>> listarMedicamento() async {
-    final response = await dio.get('$baseUrl/medicamentos');
-
     List<Medicamento> lista = [];
 
-    if (response.statusCode == 200) {
-      for (var json in response.data) {
-        Medicamento medicamento = Medicamento.fromJson(json);
-        lista.add(medicamento);
+    try {
+      final response = await dio.get('$baseUrl/medicamentos');
+
+      if (response.statusCode == 200) {
+        for (var json in response.data) {
+          Medicamento medicamento = Medicamento.fromJson(json);
+          lista.add(medicamento);
+        }
       }
+    } catch (e) {
+      print('Erro ao listar medicamentos via Dio: $e');
     }
 
     return lista;
   }
 
   Future<bool> salvar(Medicamento medicamento) async {
-    try{
+    try {
       final response = await dio.post(
-        'baseUrl/medicamentos',
+        '$baseUrl/medicamentos', // Adicionado o "$"
         data: {
           'nome': medicamento.nome,
           'dose': medicamento.dose,
@@ -32,11 +37,11 @@ class MedicamentoApi {
         },
       );
 
-      if(response.statusCode == 200 || response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         return true;
       }
       return false;
-    } catch(e) {
+    } catch (e) {
       print('Erro ao salvar medicamento via Dio: $e');
       return false;
     }

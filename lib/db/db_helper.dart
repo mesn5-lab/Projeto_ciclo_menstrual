@@ -21,7 +21,7 @@ class DBHelper{
       String sqlUsuarios = '''
   CREATE TABLE USUARIOS (
     nome TEXT NOT NULL,
-    email TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
     senha TEXT NOT NULL
  
   );
