@@ -12,7 +12,7 @@ class DBHelper{
     String dbPath = join(path, dbName);
 
     //criando o banco de dados
-    Database db = await openDatabase(dbPath, version: 2, onCreate: onCreateDB);
+    Database db = await openDatabase(dbPath, version: 3, onCreate: onCreateDB);
     return db;
   }
 

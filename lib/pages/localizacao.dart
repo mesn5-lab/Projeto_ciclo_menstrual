@@ -1,4 +1,5 @@
-
+import 'package:ciclo_menstrual/pages/cadastro_page.dart';
+import 'package:ciclo_menstrual/pages/loginPage.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
@@ -11,6 +12,7 @@ class TelaLocalizacao extends StatefulWidget {
 }
 
 class _TelaLocalizacaoState extends State<TelaLocalizacao> {
+
    GoogleMapController? _mapController;
 
    LatLng _location = const LatLng(-9.75, -36.66);
@@ -164,6 +166,27 @@ class _TelaLocalizacaoState extends State<TelaLocalizacao> {
                                      : 'Usar minha localização',
                               ),
                            ),
+                           const SizedBox(height: 12),
+
+                           ElevatedButton(
+                              onPressed: _markers.isEmpty
+                                 ? null
+                                 : (){
+                                 ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text("Localização confirmada com sucesso!!"),
+                                 ),
+                                 );
+
+                                 Navigator.pushReplacement(
+                                     context,
+                                     MaterialPageRoute(
+                                         builder: (context) => const CadastroPage(),
+                                     ),
+                                 );
+                              },
+                              child: const Text('Confirmar localização'),
+                           )
                         ],
                      ),
                   ),
